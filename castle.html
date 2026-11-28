@@ -291,10 +291,10 @@ label.namefield input:focus-visible { box-shadow: 0 0 0 4px var(--sun); }
       </div>
       <nav class="places" role="radiogroup" aria-label="Pick a place">
         <div class="placehead">Place</div>
-        <button class="area" id="areaPool" role="radio" data-area="pool"><span class="em" aria-hidden="true">🏊</span><span class="nm">Pool</span><span class="lock" aria-hidden="true">🔒</span></button>
         <button class="area" id="areaPark" role="radio" data-area="park"><span class="em" aria-hidden="true">🌳</span><span class="nm">Park</span></button>
-        <button class="area" id="areaDrive" role="radio" data-area="drive"><span class="em" aria-hidden="true">🚗</span><span class="nm">Driving</span><span class="lock" aria-hidden="true">🔒</span></button>
         <button class="area" id="areaParty" role="radio" data-area="party"><span class="em" aria-hidden="true">🎉</span><span class="nm">Party</span><span class="lock" aria-hidden="true">🔒</span></button>
+        <button class="area" id="areaPool" role="radio" data-area="pool"><span class="em" aria-hidden="true">🏊</span><span class="nm">Pool</span><span class="lock" aria-hidden="true">🔒</span></button>
+        <button class="area" id="areaDrive" role="radio" data-area="drive"><span class="em" aria-hidden="true">🚗</span><span class="nm">Driving</span><span class="lock" aria-hidden="true">🔒</span></button>
         <button class="area" id="areaCastle" role="radio" data-area="castle"><span class="em" aria-hidden="true">🏰</span><span class="nm">Boss Level</span><span class="lock" aria-hidden="true">🔒</span></button>
         <div class="locknote" id="lockNote" aria-live="polite"></div>
         <button class="area cafe" id="cafeBtn"><span class="em" aria-hidden="true">🍳</span><span class="nm">Mini game</span></button>
@@ -560,9 +560,9 @@ const PEOPLE = {
 // ---------- Level data ----------
 const LEVELS = {
   park: {
-    id: 'park', num: 1, kind: 'land', name: 'The Park', goal: 1200, next: 'pool', keepLabel: 'Keep running',
+    id: 'park', num: 1, kind: 'land', name: 'The Park', goal: 1200, next: 'party', keepLabel: 'Keep running',
     story: 'Your friend is somewhere in the park. Run, dodge and jump your way to find them!',
-    winStory: 'Next stop: the pool! Or keep running in the park as long as you can.',
+    winStory: 'Next stop: the birthday party! Or keep running in the park as long as you can.',
     how: [['⟷', 'Swipe left or right to dodge trees and people'], ['↑', 'Swipe up to jump picnic tables and benches'], ['↓', 'Swipe down to slide under monkey bars'], ['🐶', 'Pet the nice dog for a life back. Run from the mean dog!']],
     patterns: [['one', 22, 0], ['two', 22, 0.12], ['jump1', 13, 0], ['slide1', 13, 0], ['jumpAll', 6, 0.3], ['slideAll', 6, 0.35], ['mixed', 9, 0.4],
       ['biker', 8, 0.15], ['jogger', 7, 0.05], ['niceDog', 7, 0.08], ['meanDog', 8, 0.25]],
@@ -582,9 +582,9 @@ const LEVELS = {
     dodge: ['feet', 'hair', 'feet'], jumpers: ['float'], jumpAll: 'float', slider: 'swimmer',
   },
   drive: {
-    id: 'drive', num: 3, base: 0.1, kind: 'land', name: 'The Drive', goal: 1500, speedMul: 1.25, next: 'party', keepLabel: 'Keep driving',
+    id: 'drive', num: 3, base: 0.1, kind: 'land', name: 'The Drive', goal: 1500, speedMul: 1.25, next: 'castle', keepLabel: 'Keep driving',
     story: "Drive to your friend's house! In the car you can only steer left and right.",
-    winStory: 'You got out and said hi! Next stop: the birthday party.',
+    winStory: 'You got out and said hi! Next: the boss level, if you dare!',
     how: [['⟷', 'Swipe left or right to steer. In the car you can only go left and right!'], ['🚦', 'Drive through green lights. Steer away from red lights!'], ['🚓', 'The police car tries to catch you. Get out of its way!'], ['🏠', "At your friend's house, swipe up to get out of the car"]],
     patterns: [['one', 24, 0], ['two', 22, 0.1], ['lights', 16, 0], ['police', 10, 0.1]],
     dodge: ['car', 'car', 'truck'], jumpers: ['car'], jumpAll: 'car', slider: 'car', road: true, edgeW: 0.9,
@@ -594,9 +594,9 @@ const LEVELS = {
     pathA: '#5d6170', pathB: '#575b6a', pathEdge: '#d4d8e2', laneMark: '#ffffff',
   },
   party: {
-    id: 'party', num: 4, base: 0.14, kind: 'land', name: 'The Party', goal: 1200, next: 'castle', keepLabel: 'Keep partying',
+    id: 'party', num: 4, base: 0.14, kind: 'land', name: 'The Party', goal: 1200, next: 'pool', keepLabel: 'Keep partying',
     story: "You and your friend are going to a birthday party! Drop off your present, then find your friend.",
-    winStory: 'Party time with your friend! Next: the boss level, if you dare!',
+    winStory: 'Party time with your friend! Next stop: the pool!',
     how: [['🎁', 'You start with a present. Steer to the gift table to put it down!'], ['↓', 'Swipe down to slide under the piñata'], ['↑', 'Swipe up to bounce over the bounce house'], ['⟷', 'Dodge the waving person and the cake. No cake without your friend!']],
     patterns: [['one', 24, 0], ['two', 22, 0.12], ['jump1', 15, 0], ['slide1', 15, 0], ['jumpAll', 6, 0.3], ['slideAll', 6, 0.35], ['mixed', 10, 0.4]],
     dodge: ['waver', 'cake'], jumpers: ['bounce'], jumpAll: 'bounce', slider: 'pinata',
