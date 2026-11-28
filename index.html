@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Find My Friend</title>
+<title>Buddy Rush</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
@@ -262,7 +262,7 @@ label.namefield input:focus-visible { box-shadow: 0 0 0 4px var(--sun); }
 </style>
 
 <div id="wrap">
-  <canvas id="cv" aria-label="Find My Friend park game"></canvas>
+  <canvas id="cv" aria-label="Buddy Rush game"></canvas>
 
   <div id="hud" hidden>
     <div class="left">
@@ -285,7 +285,7 @@ label.namefield input:focus-visible { box-shadow: 0 0 0 4px var(--sun); }
   <div class="overlay home" id="startScreen">
     <div class="homegrid">
       <div class="topbar">
-        <h1 class="logo">Find My Friend</h1>
+        <h1 class="logo">Buddy Rush</h1>
         <div class="topbtns">
           <span class="chip coinchip" aria-label="Your coins"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#ffc61a" stroke="#2d2440" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#e09a10" stroke-width="1.6"/><path d="M12 8.2l1.2 2.5 2.7.3-2 1.8.6 2.7L12 14.1l-2.5 1.4.6-2.7-2-1.8 2.7-.3z" fill="#fff3b0"/></svg><span class="walletN">0</span></span>
           <button class="btn small" id="shopBtn">Shop</button>
@@ -699,6 +699,7 @@ if (RESET_NOW) {
 }
 // ---------- Friends: up to 5, each with a name and a look. FRIEND_LOOK is the one you are finding ----------
 const MAX_FRIENDS = 5;
+let SLIDE_STYLE = 'now';
 function normLook(v, def) {
   const L = Object.assign({}, def, v && typeof v === 'object' ? v : {});
   if (L.costume !== 'none' && !COSTUME_LOOK[L.costume]) L.costume = 'none';
@@ -2053,9 +2054,10 @@ function drawPerson(c, L, v) {
   else if (v.pose === 'walk') { l1 = Math.max(0, Math.sin(ph)) * 0.1; l2 = Math.max(0, -Math.sin(ph)) * 0.1; sw = Math.sin(ph) * 0.5; }
   else if (v.pose === 'jump') { l1 = 0.22; l2 = 0.12; sw = 0.9; }
   else if (v.pose === 'swim') { l1 = Math.max(0, Math.sin(ph * 1.6)) * 0.12; l2 = Math.max(0, -Math.sin(ph * 1.6)) * 0.12; }
-  const kneel = v.pose === 'slide';
-  const bob = v.pose === 'run' ? -Math.abs(Math.cos(ph)) * 0.06 : kneel ? 0.14 : 0;
-  c.save(); c.translate(0, bob); if (kneel) c.rotate(-0.08);
+  const kneel = v.pose === 'slide', ks = kneel ? (v.slide || SLIDE_STYLE) : null;
+  if (kneel) v = Object.assign({}, v, { slide: ks });
+  const bob = v.pose === 'run' ? -Math.abs(Math.cos(ph)) * 0.06 : kneel ? (ks === 'now' ? 0.14 : ks === 'A' ? 0.22 : 0.18) : 0;
+  c.save(); c.translate(0, bob); if (kneel) c.rotate(ks === 'now' ? -0.08 : ks === 'A' ? -0.12 : ks === 'C' ? 0.1 : -0.05);
   c.lineCap = 'round'; c.lineJoin = 'round';
   const up = v.sit ? 0.27 : 0;
   if (front) { c.save(); c.translate(0, -up); if (!ghost) hairBehind(c, L, ph); drawBackAcc(c, L, ph); c.restore(); }
@@ -2072,7 +2074,7 @@ function drawPerson(c, L, v) {
   else if (v.bars) hands = [[-0.36, -0.8], [0.36, -0.8]];
   else if (v.wave) hands = [[-0.37, h1], [0.44 + Math.sin(S.t * 10) * 0.08, -1.62]];
   else if (v.pose === 'jump') hands = [[-0.44, -1.15], [0.44, -1.15]];
-  else if (kneel) hands = [[-0.62, -0.95], [0.6, -1.05]];
+  else if (kneel) hands = ks === 'A' ? [[-0.66, -1.25], [0.66, -1.25]] : ks === 'B' ? [[-0.5, -0.82], [0.28, -1.78]] : ks === 'C' ? [[-0.62, -1.15], [0.42, -0.2]] : [[-0.62, -0.95], [0.6, -1.05]];
   else if (v.pose === 'swim') { const k = (Math.sin(ph * 0.6) + 1) / 2; hands = [[-0.42, lerp(-0.55, -1.8, k)], [0.42, lerp(-0.55, -1.8, 1 - k)]]; }
   else hands = [[-0.37, h1], [0.37, h2]];
   if (v.carry) drawPresentBox(c, 0, -0.52, 0.84, 0.5, '#8a4dff', '#ffcf33');
@@ -2350,6 +2352,16 @@ function drawLegs(c, L, v, l1, l2, up, ph) {
   for (const s of [-1, 1]) {
     let fx = s * 0.13, fy = -0.09 - (s < 0 ? l1 : l2);
     if (v.sit) { fx = s * 0.15; fy = -0.3 + Math.sin(ph) * 0.1 * s; }
+    if (v.pose === 'slide' && v.slide !== 'now') {
+      // knee on the ground with the shin and shoe tucked under, or (B, C) the right leg bent with its foot down
+      const upLeg = (v.slide === 'B' || v.slide === 'C') && s > 0;
+      const kx = upLeg ? 0.2 : s * 0.13, ky = upLeg ? -0.5 : -0.22;
+      fx = upLeg ? 0.22 : s * 0.14; fy = upLeg ? -0.2 : -0.12;
+      limb(c, s * 0.11, hipY, kx, ky, legCol, 0.16); limb(c, kx, ky, fx, fy, legCol, 0.15);
+      if (L.bottom === 'shorts') limb(c, s * 0.11, hipY, lerp(s * 0.11, kx, 0.6), lerp(hipY, ky, 0.6), L.bottomColor, 0.2);
+      if (!upLeg) circle(c, kx, ky, 0.085, legCol, OUT, 0.03);
+      feet.push([fx, fy]); continue;
+    }
     if (v.pose === 'slide') {
       const kx = s * 0.17, ky = -0.2; fx = s * 0.24; fy = -0.04;
       limb(c, s * 0.11, hipY, kx, ky, legCol, 0.16); limb(c, kx, ky, fx, fy, legCol, 0.15);
@@ -4569,7 +4581,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__fmf = { t: { drawPerson, DEFAULT_PLAYER, openCafe, pickStep }, startBoss: r => startBoss(r), startDim: () => startDim(), bossHit: (n) => bossHit(n, "test", "#000"), get S() { return S; }, get D() { return D; }, get MUS() { return MUS; }, get audio() { return audio; }, toMenu: () => toMenu() };
+window.__fmf = { t: { drawPerson, DEFAULT_PLAYER, openCafe, pickStep }, setSlide: k => { SLIDE_STYLE = k; }, get look() { return PLAYER_LOOK; }, startBoss: r => startBoss(r), startDim: () => startDim(), bossHit: (n) => bossHit(n, "test", "#000"), get S() { return S; }, get D() { return D; }, get MUS() { return MUS; }, get audio() { return audio; }, toMenu: () => toMenu() };
 })();
 </script>
 
