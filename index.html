@@ -100,6 +100,10 @@ body {
 .maker .shopmsg { flex: none; text-align: left; min-height: 18px; }
 .maker .shopmsg:empty { display: none; }
 .maker #nameRow { flex: none; }
+.maker .friendpick { flex: none; }
+.chip-opt.addfriend { background: #e6fff0; }
+.chip-opt.delfriend { background: #ffe6ea; }
+.fswitch { margin-top: 6px; font: 800 13px/1 var(--display); padding: 7px 10px 5px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
 .friendpod { pointer-events: auto; cursor: pointer; z-index: 2; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tab { font: 800 20px/1 var(--display); padding: 10px 8px 7px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); cursor: pointer; }
@@ -382,6 +386,7 @@ label.namefield input:focus-visible { box-shadow: 0 0 0 4px var(--sun); }
       </div>
       <div class="cats" id="cats" role="tablist" aria-label="What to change"></div>
       <div class="shopmsg" id="shopMsg" aria-live="polite"></div>
+      <div class="optrow friendpick" id="friendPick" hidden></div>
       <label class="namefield" id="nameRow" for="friendName">Your friend's name
         <input id="friendName" maxlength="14" autocomplete="off" placeholder="Your friend's name">
       </label>
@@ -691,6 +696,24 @@ let OWNED = new Set((() => { try { return JSON.parse(store('fmf_owned') || '[]')
 if (RESET_NOW) {
   for (const L of [PLAYER_LOOK, FRIEND_LOOK]) { if (L.costume !== 'none') L.costume = 'none'; for (const k of SLOT_KEYS) L[k] = 'none'; }
   store('fmf_look_me', JSON.stringify(PLAYER_LOOK)); store('fmf_look_friend', JSON.stringify(FRIEND_LOOK));
+}
+// ---------- Friends: up to 5, each with a name and a look. FRIEND_LOOK is the one you are finding ----------
+const MAX_FRIENDS = 5;
+function normLook(v, def) {
+  const L = Object.assign({}, def, v && typeof v === 'object' ? v : {});
+  if (L.costume !== 'none' && !COSTUME_LOOK[L.costume]) L.costume = 'none';
+  for (const k of SLOT_KEYS) if (!L[k]) L[k] = 'none';
+  return L;
+}
+let FRIENDS = (() => { try { const a = JSON.parse(store('fmf_friends') || 'null'); if (Array.isArray(a) && a.length) return a.slice(0, MAX_FRIENDS).map(f => ({ name: String(f.name || '').slice(0, 14), look: normLook(f.look, DEFAULT_FRIEND) })); } catch (e) {} return null; })();
+if (!FRIENDS) FRIENDS = [{ name: store('fmf_friend') || '', look: FRIEND_LOOK }];
+let FI = clamp(parseInt(store('fmf_fi') || '0', 10) || 0, 0, FRIENDS.length - 1);
+FRIEND_LOOK = FRIENDS[FI].look;
+store('fmf_friend', FRIENDS[FI].name);
+function saveFriends() { FRIENDS[FI].look = FRIEND_LOOK; store('fmf_friends', JSON.stringify(FRIENDS)); store('fmf_fi', String(FI)); store('fmf_friend', FRIENDS[FI].name); store('fmf_look_friend', JSON.stringify(FRIEND_LOOK)); }
+function newFriendLook() {
+  const pk = a => a[Math.floor(Math.random() * a.length)];
+  return normLook({ skin: pk(SKINS), hair: pk(OPTIONS.hair)[0], hairColor: pk(HAIR_COLORS), hat: 'none', top: pk(OPTIONS.top)[0], topColor: pk(BRIGHTS), bottom: pk(OPTIONS.bottom)[0], bottomColor: pk(BRIGHTS), shoeColor: pk(BRIGHTS), extra: pk(['none', 'glasses', 'backpack']), costume: 'none' }, DEFAULT_FRIEND);
 }
 function updateWallet() { for (const el of document.querySelectorAll('.walletN')) el.textContent = coins; }
 function bankCoins() {
@@ -1040,7 +1063,7 @@ function refreshLock() {
   if (!pendingPlace) lockNote(locked.length ? 'Collect coins to unlock more places!' : '');
 }
 function setFriendTag() { const n = (ui.name.value || '').trim(); $('friendTag').textContent = (n || 'Your friend') + ' ✏️'; }
-ui.name.addEventListener('input', () => { const n = ui.name.value.trim(); store('fmf_friend', n); $('tabFriend').textContent = n || 'Your friend'; setFriendTag(); });
+ui.name.addEventListener('input', () => { const n = ui.name.value.trim(); FRIENDS[FI].name = n; saveFriends(); $('tabFriend').textContent = n || 'Your friend'; setFriendTag(); const on = document.querySelector('#friendPick .chip-opt.on'); if (on) on.textContent = n || `Friend ${FI + 1}`; });
 function setLevel(id) {
   if (!LEVELS[id] || !isOpen(id)) id = 'park';
   level = LEVELS[id];
@@ -2030,8 +2053,9 @@ function drawPerson(c, L, v) {
   else if (v.pose === 'walk') { l1 = Math.max(0, Math.sin(ph)) * 0.1; l2 = Math.max(0, -Math.sin(ph)) * 0.1; sw = Math.sin(ph) * 0.5; }
   else if (v.pose === 'jump') { l1 = 0.22; l2 = 0.12; sw = 0.9; }
   else if (v.pose === 'swim') { l1 = Math.max(0, Math.sin(ph * 1.6)) * 0.12; l2 = Math.max(0, -Math.sin(ph * 1.6)) * 0.12; }
-  const bob = v.pose === 'run' ? -Math.abs(Math.cos(ph)) * 0.06 : 0;
-  c.save(); c.translate(0, bob);
+  const kneel = v.pose === 'slide';
+  const bob = v.pose === 'run' ? -Math.abs(Math.cos(ph)) * 0.06 : kneel ? 0.14 : 0;
+  c.save(); c.translate(0, bob); if (kneel) c.rotate(-0.08);
   c.lineCap = 'round'; c.lineJoin = 'round';
   const up = v.sit ? 0.27 : 0;
   if (front) { c.save(); c.translate(0, -up); if (!ghost) hairBehind(c, L, ph); drawBackAcc(c, L, ph); c.restore(); }
@@ -2048,6 +2072,7 @@ function drawPerson(c, L, v) {
   else if (v.bars) hands = [[-0.36, -0.8], [0.36, -0.8]];
   else if (v.wave) hands = [[-0.37, h1], [0.44 + Math.sin(S.t * 10) * 0.08, -1.62]];
   else if (v.pose === 'jump') hands = [[-0.44, -1.15], [0.44, -1.15]];
+  else if (kneel) hands = [[-0.62, -0.95], [0.6, -1.05]];
   else if (v.pose === 'swim') { const k = (Math.sin(ph * 0.6) + 1) / 2; hands = [[-0.42, lerp(-0.55, -1.8, k)], [0.42, lerp(-0.55, -1.8, 1 - k)]]; }
   else hands = [[-0.37, h1], [0.37, h2]];
   if (v.carry) drawPresentBox(c, 0, -0.52, 0.84, 0.5, '#8a4dff', '#ffcf33');
@@ -2325,6 +2350,13 @@ function drawLegs(c, L, v, l1, l2, up, ph) {
   for (const s of [-1, 1]) {
     let fx = s * 0.13, fy = -0.09 - (s < 0 ? l1 : l2);
     if (v.sit) { fx = s * 0.15; fy = -0.3 + Math.sin(ph) * 0.1 * s; }
+    if (v.pose === 'slide') {
+      const kx = s * 0.17, ky = -0.2; fx = s * 0.24; fy = -0.04;
+      limb(c, s * 0.11, hipY, kx, ky, legCol, 0.16); limb(c, kx, ky, fx, fy, legCol, 0.15);
+      if (L.bottom === 'shorts') limb(c, s * 0.11, hipY, lerp(s * 0.11, kx, 0.6), lerp(hipY, ky, 0.6), L.bottomColor, 0.2);
+      circle(c, kx, ky, 0.085, legCol, OUT, 0.03);
+      feet.push([fx, fy]); continue;
+    }
     limb(c, s * 0.11, hipY, fx, fy, legCol, 0.16);
     if (L.bottom === 'shorts') limb(c, s * 0.11, hipY, lerp(s * 0.11, fx, 0.45), lerp(hipY, fy, 0.45), L.bottomColor, 0.2);
     feet.push([fx, fy]);
@@ -3730,8 +3762,8 @@ function drawPlayer() {
   if (S.mode === 'cheer' || S.mode === 'won') { pose = 'stand'; ctx.translate(0, -Math.abs(Math.sin(S.t * 7 + 1)) * 0.3); }
   if (S.mode === 'falling' || S.mode === 'over') { ctx.rotate(0.25); pose = 'stand'; }
   const shieldUp = level.id === 'castle' && p.slideT > 0 && p.y === 0 && !p.glide;
-  if (shieldUp) { ctx.scale(1.05, 0.8); pose = 'stand'; }
-  else if (p.slideT > 0 && p.y === 0) { if (water) ctx.translate(0, 0.3); ctx.scale(1.15, 0.52); pose = water ? 'swim' : 'run'; }
+  if (shieldUp) pose = 'slide';
+  else if (p.slideT > 0 && p.y === 0) { if (water) { ctx.translate(0, 0.3); ctx.scale(1.15, 0.52); pose = 'swim'; } else pose = 'slide'; }
   const kn = level.id === 'castle';
   if (kn && p.glide) pose = 'jump';
   drawPerson(ctx, kn ? knightLook(PLAYER_LOOK) : partyLook(PLAYER_LOOK), { view: 'back', pose, phase: p.phase, wave: !p.glide && (S.mode === 'cheer' || S.mode === 'won'), goggles: water, carry: S.hasPresent, knight: kn ? (p.glide ? Object.assign({}, MY_ARMOR, { noArms: true }) : shieldUp ? Object.assign({}, MY_ARMOR, { shieldUp: true }) : MY_ARMOR) : null });
@@ -3854,7 +3886,36 @@ function tapShop(L, key, item) {
   L[key] = id; saveLooks(); SFX.win(); updateWallet(); shopMsg(`You bought ${nm}! It's yours to keep.`);
 }
 const curLook = () => (maker.who === 'me' ? PLAYER_LOOK : FRIEND_LOOK);
-function saveLooks() { store('fmf_look_me', JSON.stringify(PLAYER_LOOK)); store('fmf_look_friend', JSON.stringify(FRIEND_LOOK)); }
+function saveLooks() { store('fmf_look_me', JSON.stringify(PLAYER_LOOK)); saveFriends(); }
+function pickFriend(i) {
+  FRIENDS[FI].name = ui.name.value.trim(); saveFriends();
+  FI = i; FRIEND_LOOK = FRIENDS[FI].look; ui.name.value = FRIENDS[FI].name; saveFriends(); setFriendTag();
+}
+function buildFriendPick() {
+  const box = $('friendPick'); box.innerHTML = ''; box.hidden = maker.who !== 'friend';
+  const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = 'Who do you want to find?'; box.appendChild(lab);
+  const row = document.createElement('div'); row.className = 'chips';
+  FRIENDS.forEach((f, i) => {
+    const b = document.createElement('button'); b.className = 'chip-opt' + (i === FI ? ' on' : ''); b.textContent = (i === FI ? ui.name.value.trim() : f.name) || `Friend ${i + 1}`;
+    b.onclick = () => { SFX.move(); pickFriend(i); setWho('friend'); };
+    row.appendChild(b);
+  });
+  if (FRIENDS.length < MAX_FRIENDS) {
+    const b = document.createElement('button'); b.className = 'chip-opt addfriend'; b.textContent = '+ New friend';
+    b.onclick = () => { SFX.pet(); FRIENDS.push({ name: '', look: newFriendLook() }); pickFriend(FRIENDS.length - 1); setWho('friend'); shopMsg('Give your new friend a name and make their look!'); ui.name.focus(); };
+    row.appendChild(b);
+  }
+  if (FRIENDS.length > 1) {
+    const b = document.createElement('button'); b.className = 'chip-opt delfriend';
+    b.textContent = maker.delAsk ? 'Tap again to remove' : 'Remove this friend';
+    b.onclick = () => {
+      if (!maker.delAsk) { maker.delAsk = true; SFX.move(); buildFriendPick(); return; }
+      maker.delAsk = false; FRIENDS.splice(FI, 1); FI = Math.max(0, FI - 1); FRIEND_LOOK = FRIENDS[FI].look; ui.name.value = FRIENDS[FI].name; saveFriends(); setFriendTag(); SFX.hurt(); setWho('friend');
+    };
+    row.appendChild(b);
+  }
+  box.appendChild(row);
+}
 function buildOpts() {
   const L = curLook(), box = $('opts');
   box.innerHTML = '';
@@ -3889,12 +3950,13 @@ function setWho(who) {
   $('tabMe').setAttribute('aria-selected', who === 'me'); $('tabFriend').setAttribute('aria-selected', who === 'friend');
   const n = (ui.name.value || '').trim();
   $('tabFriend').textContent = n ? n : 'Your friend';
-  maker.pending = null; buildCats();
+  maker.pending = null; maker.delAsk = false; buildCats(); buildFriendPick();
   const scroll = $('opts').scrollTop; buildOpts(); $('opts').scrollTop = scroll;
 }
 function openMaker() { initAudio(); store('fmf_friend', ui.name.value.trim()); showOnly(ui.maker); setWho('me'); $('opts').scrollTop = 0; }
 $('makerBtn').onclick = openMaker;
-$('friendPod').onclick = () => { openMaker(); setWho('friend'); ui.name.focus(); };
+$('friendPod').onclick = () => { openMaker(); setWho('friend'); shopMsg(FRIENDS.length > 1 ? 'Pick who you want to find, or make a new friend!' : 'Make up to 5 friends with + New friend!'); };
+
 $('friendPod').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('friendPod').onclick(); } };
 $('tabMe').onclick = () => setWho('me');
 $('tabFriend').onclick = () => setWho('friend');
